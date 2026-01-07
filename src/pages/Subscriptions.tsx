@@ -20,6 +20,7 @@ const plans = [
     ],
     buttonText: "Start for Free",
     buttonVariant: "outline" as const,
+    disabled: true,
   },
   {
     name: "Platinum",
@@ -39,6 +40,7 @@ const plans = [
     ],
     buttonText: "Upgrade to Platinum",
     buttonVariant: "default" as const,
+    disabled: false,
   },
   {
     name: "Diamond",
@@ -57,8 +59,9 @@ const plans = [
       "Team Collaboration",
       "Export Options",
     ],
-    buttonText: "Upgrade to Diamond",
-    buttonVariant: "default" as const,
+    buttonText: "Coming Soon",
+    buttonVariant: "outline" as const,
+    disabled: true,
   },
 ];
 
@@ -131,6 +134,11 @@ const Subscriptions = () => {
                     POPULAR
                   </div>
                 )}
+                {plan.name === "Diamond" && (
+                  <div className="absolute top-0 right-0 bg-purple-600 text-white text-xs font-bold px-3 py-1 rounded-bl-lg">
+                    BETA VERSION UPCOMING
+                  </div>
+                )}
 
                 <div className="text-center mb-6">
                   <plan.icon className={`w-12 h-12 mx-auto mb-4 ${plan.color}`} />
@@ -154,6 +162,7 @@ const Subscriptions = () => {
                   variant={plan.buttonVariant}
                   className="w-full"
                   onClick={() => handleSubscribe(plan.name, plan.price)}
+                  disabled={plan.name === "Diamond" || plan.name === "Free"}
                 >
                   {plan.buttonText}
                 </Button>

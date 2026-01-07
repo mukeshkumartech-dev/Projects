@@ -77,8 +77,8 @@ export const TemplatesSection = () => {
                     </div>
                   </div>
                   <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                    <Button 
-                      size="sm" 
+                    <Button
+                      size="sm"
                       variant="secondary"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -106,7 +106,7 @@ export const TemplatesSection = () => {
           </div>
 
           <div className="text-center">
-            <Button size="lg" onClick={() => navigate("/templates")}>
+            <Button size="lg" onClick={() => navigate("/auth?mode=signin&redirect=/templates")}>
               View All {templates.length}+ Templates
             </Button>
           </div>

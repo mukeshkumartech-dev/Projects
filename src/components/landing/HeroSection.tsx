@@ -117,7 +117,7 @@ export const HeroSection = () => {
             <Button
               size="lg"
               variant="outline"
-              onClick={() => navigate("/templates")}
+              onClick={() => navigate("/auth?mode=signin&redirect=/templates")}
               className="w-full sm:w-auto bg-transparent text-white border-white/20 hover:bg-white/10 hover:text-white"
             >
               View Templates

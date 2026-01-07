@@ -3,7 +3,7 @@
  * Displays Department-specific portfolio templates
  */
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Card } from '@/components/ui/card';
@@ -12,10 +12,26 @@ import { Input } from '@/components/ui/input';
 import { Edit, Star, Search } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { templates, categories } from '@/data/templates';
+import { auth } from '@/lib/firebase';
 
 const Templates = () => {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Authentication check
+  useEffect(() => {
+    const unsubscribe = auth.onAuthStateChanged((user) => {
+      if (!user) {
+        // User is not authenticated, redirect to login
+        navigate('/auth?mode=signin&redirect=/templates');
+      } else {
+        setIsLoading(false);
+      }
+    });
+
+    return () => unsubscribe();
+  }, [navigate]);
 
   const filteredBySearch = templates.filter(
     t =>
@@ -28,6 +44,20 @@ const Templates = () => {
   const handleUseTemplate = (templateId: number) => {
     navigate(`/editor/template/${templateId}`);
   };
+
+  // Show loading state while checking authentication
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+            <p className="text-muted-foreground">Loading templates...</p>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>

@@ -1,0 +1,171 @@
+.admin-area {
+    --background: 222 47% 6%;
+    --foreground: 210 40% 98%;
+
+    --card: 222 47% 8%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222 47% 8%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 217 91% 60%;
+    --primary-foreground: 222 47% 6%;
+
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 217 33% 17%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217 33% 17%;
+    --input: 217 33% 17%;
+    --ring: 217 91% 60%;
+
+    --radius: 0.75rem;
+
+    /* Custom dashboard colors */
+    --emerald: 160 84% 39%;
+    --emerald-glow: 160 84% 50%;
+    --amber: 38 92% 50%;
+    --amber-glow: 38 92% 60%;
+    --rose: 350 89% 60%;
+    --rose-glow: 350 89% 70%;
+    --violet: 258 90% 66%;
+    --violet-glow: 258 90% 76%;
+
+    /* Gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--violet)));
+    --gradient-emerald: linear-gradient(135deg, hsl(var(--emerald)), hsl(var(--emerald-glow)));
+    --gradient-amber: linear-gradient(135deg, hsl(var(--amber)), hsl(var(--amber-glow)));
+    --gradient-rose: linear-gradient(135deg, hsl(var(--rose)), hsl(var(--rose-glow)));
+
+    /* Shadows */
+    --shadow-glow: 0 0 40px hsl(var(--primary) / 0.15);
+    --shadow-card: 0 4px 24px hsl(222 47% 2% / 0.5);
+
+    --sidebar-background: 222 47% 8%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 217 91% 60%;
+    --sidebar-primary-foreground: 222 47% 6%;
+    --sidebar-accent: 217 33% 17%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 217 33% 17%;
+    --sidebar-ring: 217 91% 60%;
+}
+
+.admin-area .dark {
+    --background: 222 47% 6%;
+    --foreground: 210 40% 98%;
+}
+
+.admin-area * {
+    border-color: hsl(var(--border));
+}
+
+.admin-area body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+}
+
+/* Professional Background Pattern */
+.admin-area .professional-bg {
+    background:
+        radial-gradient(ellipse at 20% 0%, hsl(var(--primary) / 0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 100%, hsl(var(--violet) / 0.06) 0%, transparent 50%),
+        radial-gradient(ellipse at 0% 50%, hsl(var(--emerald) / 0.04) 0%, transparent 40%),
+        radial-gradient(ellipse at 100% 50%, hsl(var(--rose) / 0.04) 0%, transparent 40%),
+        linear-gradient(180deg, hsl(var(--background)) 0%, hsl(222 47% 4%) 100%);
+}
+
+.admin-area .grid-pattern {
+    background-image:
+        linear-gradient(hsl(var(--border) / 0.3) 1px, transparent 1px),
+        linear-gradient(90deg, hsl(var(--border) / 0.3) 1px, transparent 1px);
+    background-size: 60px 60px;
+}
+
+.admin-area .floating-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.4;
+    animation: float 8s ease-in-out infinite;
+}
+
+.admin-area .glass-card {
+    background-color: hsl(var(--card) / 0.8);
+    backdrop-filter: blur(24px);
+    border: 1px solid hsl(var(--border) / 0.5);
+}
+
+.admin-area .gradient-text {
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    background-image: var(--gradient-primary);
+}
+
+.admin-area .glow-primary {
+    box-shadow: var(--shadow-glow);
+}
+
+.admin-area .animate-float {
+    animation: float 6s ease-in-out infinite;
+}
+
+.admin-area .animate-pulse-slow {
+    animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.admin-area .animate-count-up {
+    animation: countUp 1s ease-out forwards;
+}
+
+@keyframes float {
+
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
+@keyframes countUp {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes shimmer {
+    0% {
+        background-position: -200% 0;
+    }
+
+    100% {
+        background-position: 200% 0;
+    }
+}
+
+.admin-area .shimmer {
+    background: linear-gradient(90deg,
+            hsl(var(--muted)) 0%,
+            hsl(var(--muted-foreground) / 0.1) 50%,
+            hsl(var(--muted)) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 2s infinite;
+}

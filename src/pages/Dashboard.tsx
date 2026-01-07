@@ -2,10 +2,13 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Plus, Eye, Edit, Trash2, TrendingUp, Users, BarChart as BarChartIcon, ExternalLink, Copy, Check } from "lucide-react";
+import { Plus, Eye, Edit, Trash2, TrendingUp, Users, BarChart as BarChartIcon, ExternalLink, Copy, Check, Sparkles, Globe, GlobeLock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useSubscription } from "@/hooks/useSubscription";
+import { SubscriptionBadge, PlanStatusMessage } from "@/components/subscription/UpgradePrompt";
+import { UpgradePrompt } from "@/components/subscription/UpgradePrompt";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,7 +29,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { getSavedPortfolios, deletePortfolio } from "@/lib/portfolio-storage";
+import { getSavedPortfolios, deletePortfolio, updatePortfolio } from "@/lib/portfolio-storage";
 import { SavedPortfolio } from "@/data/templates";
 import { db, auth } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
@@ -36,10 +39,12 @@ const PROFILE_COLLECTION = "profiles";
 const Dashboard = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { subscription, access, updateLivePortfolioCount } = useSubscription();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [portfolioToDelete, setPortfolioToDelete] = useState<string | null>(null); // Changed to string
   const [copiedId, setCopiedId] = useState<string | null>(null); // Changed to string
   const [portfolios, setPortfolios] = useState<SavedPortfolio[]>([]);
+  const [upgradePromptOpen, setUpgradePromptOpen] = useState(false);
 
   // User profile data
   const [user, setUser] = useState({
@@ -74,6 +79,10 @@ const Dashboard = () => {
       // TODO: Update getSavedPortfolios to filter by user if not already
       const saved = await getSavedPortfolios();
       setPortfolios(saved);
+
+      // Update live portfolio count
+      const liveCount = saved.filter(p => p.isPublic).length;
+      updateLivePortfolioCount(liveCount);
 
       // Calculate Stats
       const totalViews = saved.reduce((acc, curr) => acc + (curr.views || 0), 0);
@@ -132,8 +141,8 @@ const Dashboard = () => {
     // 1. Load stored data or initialize
     const storedData = localStorage.getItem("poovi_screen_time");
     const currentData = storedData ? JSON.parse(storedData) : {
-      "Mon": 2.5, "Tue": 3.8, "Wed": 1.5, "Thu": 4.2, "Fri": 5.0, "Sat": 0, "Sun": 0
-    }; // Mock initial history, real app would have database
+      "Mon": 0, "Tue": 0, "Wed": 0, "Thu": 0, "Fri": 0, "Sat": 0, "Sun": 0
+    }; // Default to 0 for new users
 
     // 2. Identify Today
     const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -199,6 +208,47 @@ const Dashboard = () => {
     navigate("/history");
   };
 
+  const handleTogglePublish = async (portfolio: SavedPortfolio) => {
+    // Check if trying to publish
+    if (!portfolio.isPublic) {
+      // Check subscription limits
+      if (subscription && access && !access.canPublish) {
+        setUpgradePromptOpen(true);
+        return;
+      }
+    }
+
+    try {
+      await updatePortfolio(portfolio.id, {
+        isPublic: !portfolio.isPublic
+      });
+
+      // Update local state
+      const updatedPortfolios = portfolios.map(p =>
+        p.id === portfolio.id ? { ...p, isPublic: !portfolio.isPublic } : p
+      );
+      setPortfolios(updatedPortfolios);
+
+      // Update live count
+      const liveCount = updatedPortfolios.filter(p => p.isPublic).length;
+      updateLivePortfolioCount(liveCount);
+
+      toast({
+        title: portfolio.isPublic ? "Portfolio Unpublished" : "Portfolio Published",
+        description: portfolio.isPublic
+          ? "Your portfolio is now private."
+          : "Your portfolio is now live and accessible to others.",
+      });
+    } catch (error) {
+      console.error("Error toggling publish status", error);
+      toast({
+        title: "Error",
+        description: "Failed to update portfolio status",
+        variant: "destructive"
+      });
+    }
+  };
+
   const handleDeleteClick = (portfolioId: string) => {
     setPortfolioToDelete(portfolioId);
     setDeleteDialogOpen(true);
@@ -254,9 +304,19 @@ const Dashboard = () => {
                 <AvatarFallback className="text-2xl">{user.name.charAt(0)}</AvatarFallback>
               </Avatar>
               <div>
-                <h1 className="text-3xl font-bold mb-1">{user.name}</h1>
+                <div className="flex items-center gap-3 mb-1">
+                  <h1 className="text-3xl font-bold">{user.name}</h1>
+                  {subscription && <SubscriptionBadge tier={subscription.tier} />}
+                </div>
                 <p className="text-muted-foreground mb-2">{user.email}</p>
                 <p className="text-sm text-muted-foreground">Member since {user.joinedDate}</p>
+                {subscription && access && (
+                  <PlanStatusMessage
+                    tier={subscription.tier}
+                    currentLiveCount={subscription.currentLivePortfolios}
+                    className="mt-2"
+                  />
+                )}
               </div>
             </div>
             <div className="flex gap-3">
@@ -268,6 +328,12 @@ const Dashboard = () => {
                 <Plus className="w-4 h-4" />
                 New Portfolio
               </Button>
+              {subscription && subscription.tier === 'free' && (
+                <Button variant="outline" onClick={() => navigate('/subscriptions')} className="gap-2">
+                  <Sparkles className="w-4 h-4" />
+                  Upgrade
+                </Button>
+              )}
             </div>
           </div>
         </Card>
@@ -400,9 +466,20 @@ const Dashboard = () => {
 
                     {/* Action Buttons */}
                     <div className="flex flex-wrap gap-2 pt-2">
-                      <Button size="sm" variant="default" onClick={() => handleViewLive(portfolio.id)}>
+                      <Button
+                        size="sm"
+                        variant={portfolio.isPublic ? "default" : "outline"}
+                        onClick={() => handleTogglePublish(portfolio)}
+                      >
+                        {portfolio.isPublic ? (
+                          <><Globe className="w-4 h-4 mr-2" />Published</>
+                        ) : (
+                          <><GlobeLock className="w-4 h-4 mr-2" />Publish</>
+                        )}
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => handleViewLive(portfolio.id)}>
                         <Eye className="w-4 h-4 mr-2" />
-                        View Live
+                        Preview
                       </Button>
                       <Button size="sm" variant="outline" onClick={() => handleEdit(portfolio.id)}>
                         <Edit className="w-4 h-4 mr-2" />
@@ -455,6 +532,17 @@ const Dashboard = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Upgrade Prompt */}
+      {subscription && (
+        <UpgradePrompt
+          open={upgradePromptOpen}
+          onClose={() => setUpgradePromptOpen(false)}
+          action="publish"
+          currentTier={subscription.tier}
+          onUpgrade={() => navigate('/subscriptions')}
+        />
+      )}
     </DashboardLayout>
   );
 };

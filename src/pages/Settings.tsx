@@ -1,15 +1,28 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input"; // Added Input
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Bell, Lock, Palette, Globe } from "lucide-react";
+import { Bell, Lock, Palette, Globe, Shield } from "lucide-react"; // Added Shield
+import { auth } from "@/lib/firebase"; // Added auth
+import { updatePassword, updateEmail, sendPasswordResetEmail, EmailAuthProvider, reauthenticateWithCredential } from "firebase/auth"; // Added auth methods
+import { useToast } from "@/hooks/use-toast"; // Added useToast
 
 const Settings = () => {
   const [theme, setTheme] = useState<"light" | "dark" | "system">("light");
   const [animations, setAnimations] = useState(true);
+
+  // Security State
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [currentPassword, setCurrentPassword] = useState(""); // For re-auth
+  const { toast } = useToast();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const root = document.documentElement;
@@ -26,6 +39,89 @@ const Settings = () => {
       }
     }
   }, [theme]);
+
+  const reauthenticate = async (password: string) => {
+    const user = auth.currentUser;
+    if (user && user.email) {
+      const credential = EmailAuthProvider.credential(user.email, password);
+      await reauthenticateWithCredential(user, credential);
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) {
+      toast({ title: "Error", description: "Passwords do not match", variant: "destructive" });
+      return;
+    }
+
+    const user = auth.currentUser;
+    if (user && user.email) {
+      try {
+        await updatePassword(user, newPassword);
+        toast({ title: "Success", description: "Password updated successfully" });
+        setNewPassword("");
+        setConfirmPassword("");
+        setCurrentPassword("");
+      } catch (error: any) {
+        console.error("Password Update Error", error);
+        if (error.code === 'auth/requires-recent-login') {
+          try {
+            await reauthenticate(currentPassword);
+            await updatePassword(user, newPassword);
+            toast({ title: "Success", description: "Password updated successfully" });
+            setNewPassword("");
+            setConfirmPassword("");
+            setCurrentPassword("");
+          } catch (reauthError: any) {
+            toast({ title: "Error", description: "Incorrect current password or re-authentication failed.", variant: "destructive" });
+          }
+        } else {
+          toast({ title: "Error", description: error.message, variant: "destructive" });
+        }
+      }
+    }
+  };
+
+  const handleChangeEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const user = auth.currentUser;
+    if (user) {
+      try {
+        await updateEmail(user, newEmail);
+        toast({ title: "Success", description: "Email updated successfully" });
+        setNewEmail("");
+        setCurrentPassword("");
+      } catch (error: any) {
+        console.error("Email Update Error", error);
+        if (error.code === 'auth/requires-recent-login') {
+          try {
+            await reauthenticate(currentPassword);
+            await updateEmail(user, newEmail);
+            toast({ title: "Success", description: "Email updated successfully" });
+            setNewEmail("");
+            setCurrentPassword("");
+          } catch (reauthError: any) {
+            toast({ title: "Error", description: "Incorrect current password or re-authentication failed.", variant: "destructive" });
+          }
+        } else {
+          toast({ title: "Error", description: error.message, variant: "destructive" });
+        }
+      }
+    }
+  };
+
+  const handlePasswordReset = async () => {
+    const user = auth.currentUser;
+    if (user && user.email) {
+      try {
+        await sendPasswordResetEmail(auth, user.email);
+        toast({ title: "Email Sent", description: "Password reset email sent to " + user.email });
+      } catch (error: any) {
+        toast({ title: "Error", description: error.message, variant: "destructive" });
+      }
+    }
+  };
 
   return (
     <DashboardLayout>
@@ -46,6 +142,10 @@ const Settings = () => {
             <TabsTrigger value="privacy" className="gap-2">
               <Lock className="w-4 h-4" />
               Privacy
+            </TabsTrigger>
+            <TabsTrigger value="security" className="gap-2">
+              <Shield className="w-4 h-4" />
+              Security
             </TabsTrigger>
             <TabsTrigger value="appearance" className="gap-2">
               <Palette className="w-4 h-4" />
@@ -143,6 +243,79 @@ const Settings = () => {
                 </div>
               </div>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="security">
+            <div className="space-y-6">
+              <Card className="p-6">
+                <h2 className="text-xl font-bold mb-4">Change Password</h2>
+                <form onSubmit={handleChangePassword} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="current-password">Current Password</Label>
+                    <Input
+                      type="password"
+                      id="current-password"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      required
+                      placeholder="Required for security"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="new-password">New Password</Label>
+                    <Input
+                      type="password"
+                      id="new-password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="confirm-password">Confirm New Password</Label>
+                    <Input
+                      type="password"
+                      id="confirm-password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <Button type="submit">Update Password</Button>
+                </form>
+                <div className="mt-4 pt-4 border-t">
+                  <Button variant="outline" onClick={handlePasswordReset}>Send Password Reset Email</Button>
+                </div>
+              </Card>
+
+              <Card className="p-6">
+                <h2 className="text-xl font-bold mb-4">Change Email</h2>
+                <form onSubmit={handleChangeEmail} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="current-password-email">Current Password</Label>
+                    <Input
+                      type="password"
+                      id="current-password-email"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      required
+                      placeholder="Required to change email"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="new-email">New Email Address</Label>
+                    <Input
+                      type="email"
+                      id="new-email"
+                      value={newEmail}
+                      onChange={(e) => setNewEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <Button type="submit">Update Email</Button>
+                </form>
+              </Card>
+            </div>
           </TabsContent>
 
           <TabsContent value="appearance">
@@ -248,5 +421,6 @@ const Settings = () => {
     </DashboardLayout>
   );
 };
+
 
 export default Settings;
